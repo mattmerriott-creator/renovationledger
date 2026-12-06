@@ -2,6 +2,7 @@ import Database from "better-sqlite3";
 import fs from "fs";
 import path from "path";
 import { DEFAULT_BUDGET_TEMPLATE } from "./budget";
+import { REHAB_PHASES } from "./phases";
 
 const dbPath = process.env.DATABASE_PATH || path.join(process.cwd(), "buildledger.db");
 
@@ -252,6 +253,137 @@ function migrate(db: Database.Database) {
       }
     }
   }
+
+  migrateBoard(db);
+}
+
+// Rehab project board: status columns, cards, phases, templates. Everything
+// here is additive — new tables, plus nullable/defaulted columns on projects,
+// photos and users. Nothing touches existing budget, transaction or photo rows.
+function migrateBoard(db: Database.Database) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS rehab_phases (
+      id INTEGER PRIMARY KEY,
+      number INTEGER NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS phase_template_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      phase_id INTEGER NOT NULL REFERENCES rehab_phases(id),
+      title TEXT NOT NULL,
+      position INTEGER NOT NULL DEFAULT 0,
+      trade_hint TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS phase_template_checklist_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      template_item_id INTEGER NOT NULL REFERENCES phase_template_items(id) ON DELETE CASCADE,
+      body TEXT NOT NULL,
+      position INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS project_phases (
+      project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      phase_id INTEGER NOT NULL REFERENCES rehab_phases(id),
+      status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','skipped','completed')),
+      permit_needed INTEGER,
+      inspection_needed INTEGER,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (project_id, phase_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS board_columns (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      role TEXT,
+      position INTEGER NOT NULL DEFAULT 0,
+      archived_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS board_cards (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      column_id INTEGER NOT NULL REFERENCES board_columns(id),
+      phase_id INTEGER REFERENCES rehab_phases(id),
+      kind TEXT NOT NULL DEFAULT 'work' CHECK (kind IN ('work','permit','inspection')),
+      title TEXT NOT NULL,
+      budget_item_id INTEGER REFERENCES budget_items(id) ON DELETE SET NULL,
+      vendor_name TEXT NOT NULL DEFAULT '',
+      bid_amount REAL,
+      start_date TEXT NOT NULL DEFAULT '',
+      due_date TEXT NOT NULL DEFAULT '',
+      waiting_on TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      position INTEGER NOT NULL DEFAULT 0,
+      external_id TEXT,
+      auto_key TEXT,
+      invoice_dismissed_at TEXT,
+      completed_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_cards_project ON board_cards(project_id);
+    CREATE INDEX IF NOT EXISTS idx_cards_column ON board_cards(column_id, position);
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_cards_budget_item ON board_cards(project_id, budget_item_id) WHERE budget_item_id IS NOT NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_cards_external_id ON board_cards(project_id, external_id) WHERE external_id IS NOT NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_cards_auto_key ON board_cards(project_id, auto_key) WHERE auto_key IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS idx_columns_project ON board_columns(project_id, position);
+
+    CREATE TABLE IF NOT EXISTS card_checklist_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      card_id INTEGER NOT NULL REFERENCES board_cards(id) ON DELETE CASCADE,
+      body TEXT NOT NULL,
+      position INTEGER NOT NULL DEFAULT 0,
+      completed_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_checklist_card ON card_checklist_items(card_id, position);
+
+    CREATE TABLE IF NOT EXISTS card_dependencies (
+      card_id INTEGER NOT NULL REFERENCES board_cards(id) ON DELETE CASCADE,
+      depends_on_card_id INTEGER NOT NULL REFERENCES board_cards(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (card_id, depends_on_card_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS card_transactions (
+      card_id INTEGER NOT NULL REFERENCES board_cards(id) ON DELETE CASCADE,
+      transaction_id INTEGER NOT NULL REFERENCES transactions(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (card_id, transaction_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS card_activities (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      card_id INTEGER NOT NULL REFERENCES board_cards(id) ON DELETE CASCADE,
+      project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      type TEXT NOT NULL,
+      body TEXT NOT NULL DEFAULT '',
+      meta TEXT NOT NULL DEFAULT '{}',
+      actor TEXT NOT NULL DEFAULT 'user',
+      actor_label TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_activity_card ON card_activities(card_id, id);
+  `);
+
+  addColumnIfMissing(db, "projects", "current_phase_id", "INTEGER");
+  addColumnIfMissing(db, "projects", "phase_gates_enabled", "INTEGER NOT NULL DEFAULT 0");
+  addColumnIfMissing(db, "projects", "phases_set_at", "TEXT");
+  addColumnIfMissing(db, "projects", "scope_summary", "TEXT NOT NULL DEFAULT ''");
+  addColumnIfMissing(db, "photos", "card_id", "INTEGER REFERENCES board_cards(id) ON DELETE SET NULL");
+  addColumnIfMissing(db, "users", "phase_templates_seeded", "INTEGER NOT NULL DEFAULT 0");
+  db.exec("CREATE INDEX IF NOT EXISTS idx_photos_card ON photos(card_id)");
+
+  const insertPhase = db.prepare(
+    "INSERT OR IGNORE INTO rehab_phases (id, number, name, description) VALUES (?, ?, ?, ?)"
+  );
+  for (const p of REHAB_PHASES) insertPhase.run(p.number, p.number, p.name, p.description);
 }
 
 function tableHadRows(db: Database.Database, table: string): boolean {
@@ -327,6 +459,10 @@ export type Project = {
   archived: number; // 0 or 1
   refinance_rate: number;
   refinance_term_months: number;
+  current_phase_id: number | null;
+  phase_gates_enabled: number; // 0 or 1
+  phases_set_at: string | null;
+  scope_summary: string;
 };
 
 export type HoldingCostItem = {
@@ -381,6 +517,7 @@ export type Photo = {
   phase: "before" | "progress" | "after";
   in_report: number;
   created_at: string;
+  card_id: number | null;
 };
 
 export type Draw = {
