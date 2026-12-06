@@ -40,6 +40,20 @@ export default async function AdminUsersPage() {
               Download CSV
             </a>
           </p>
+          <div className="small secondary" style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <strong>Backup:</strong>
+            <a href="/api/admin/backup/database" className="btn btn-dark btn-sm" download>
+              Download database
+            </a>
+            <a href="/api/admin/backup/uploads" className="btn btn-ghost btn-sm" download>
+              Download photos &amp; receipts
+            </a>
+          </div>
+          <p className="small muted" style={{ marginTop: 6, maxWidth: 560 }}>
+            The database file holds every account, project, budget and transaction. Take one before each deploy and keep it
+            somewhere other than the server. To restore: stop the app, replace buildledger.db with the file, delete any
+            buildledger.db-wal and -shm files, start the app.
+          </p>
         </div>
       </div>
 
