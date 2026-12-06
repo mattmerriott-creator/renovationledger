@@ -45,7 +45,7 @@ export default async function AdminUsersPage() {
             <a href="/api/admin/backup/database" className="btn btn-dark btn-sm" download>
               Download database
             </a>
-            <a href="/api/admin/backup/uploads" className="btn btn-ghost btn-sm" download>
+            <a href="/api/admin/backup/files" className="btn btn-ghost btn-sm" download>
               Download photos &amp; receipts
             </a>
           </div>
