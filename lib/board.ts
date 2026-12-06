@@ -918,7 +918,7 @@ function insertCard(projectId: number, input: CardInput & { auto_key?: string },
     });
   }
   const bits = [`Created in ${column.name}`];
-  if (input.phase) bits.push(`phase ${phaseLabel(input.phase)}`);
+  if (input.phase) bits.push(phaseLabel(input.phase));
   logActivity(id, projectId, "created", bits.join(", "), actor, { column_id: column.id, phase: input.phase ?? null });
   return id;
 }

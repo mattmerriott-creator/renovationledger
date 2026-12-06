@@ -382,8 +382,8 @@ table.data tfoot td { font-weight: 700; border-top: 2px solid var(--color-dark);
 .phase-seg { flex: 1; min-width: 0; height: 28px; border-radius: 4px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 700; overflow: hidden; white-space: nowrap; padding: 0 4px; }
 .phase-seg .nm { display: none; font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 .phase-seg.completed { background: #8fa82a; color: var(--color-dark); }
-.phase-seg.current { background: var(--color-accent); color: var(--color-dark); flex: 2.4; }
-.phase-seg.current .nm { display: inline; }
+.phase-seg.current { background: var(--color-accent); color: var(--color-dark); flex: 1.3; }
+@media (min-width: 560px) { .phase-seg.current { flex: 2.4; } .phase-seg.current .nm { display: inline; } }
 .phase-seg.upcoming { background: #3a3f34; color: #c9ccc2; }
 .phase-seg.skipped { background: transparent; color: #8a8e84; box-shadow: inset 0 0 0 1px #4a4f44; text-decoration: line-through; }
 @media (min-width: 900px) { .phase-seg .nm { display: inline; } .phase-seg { justify-content: flex-start; padding: 0 8px; } .phase-seg.current { flex: 1.4; } }

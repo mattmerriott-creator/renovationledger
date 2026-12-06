@@ -313,8 +313,8 @@ function ColumnRow({
   const locked = col.role === "done" || col.role === "in_progress" || col.role === "scope";
   return (
     <div style={{ display: "flex", gap: 6, alignItems: "center", borderBottom: "1px solid #f1eee5", paddingBottom: 6, flexWrap: "wrap" }}>
-      <input value={name} onChange={(e) => setName(e.target.value)} aria-label={`Name of ${col.name}`} style={{ flex: "1 1 160px" }} />
-      <span className="muted" style={{ fontSize: 12, minWidth: 54 }}>
+      <input value={name} onChange={(e) => setName(e.target.value)} aria-label={`Name of ${col.name}`} style={{ flex: "1 1 100%" }} />
+      <span className="muted" style={{ fontSize: 12, marginRight: "auto" }}>
         {col.cards} card{col.cards === 1 ? "" : "s"}
       </span>
       {name.trim() && name !== col.name && (

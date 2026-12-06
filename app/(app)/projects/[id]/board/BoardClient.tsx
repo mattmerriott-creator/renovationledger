@@ -197,7 +197,7 @@ export default function BoardClient({ board, seedLines }: { board: Board; seedLi
         </div>
       </div>
 
-      <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
+      <DndContext id={`board-dnd-${pid}`} sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
         {!grouped ? (
           <div className="board-scroll" ref={scrollRef}>
             {columns.map((c) => (
