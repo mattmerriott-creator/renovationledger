@@ -375,6 +375,7 @@ function migrateBoard(db: Database.Database) {
   addColumnIfMissing(db, "projects", "current_phase_id", "INTEGER");
   addColumnIfMissing(db, "projects", "phase_gates_enabled", "INTEGER NOT NULL DEFAULT 0");
   addColumnIfMissing(db, "projects", "phases_set_at", "TEXT");
+  addColumnIfMissing(db, "projects", "scope_summary", "TEXT NOT NULL DEFAULT ''");
   addColumnIfMissing(db, "photos", "card_id", "INTEGER REFERENCES board_cards(id) ON DELETE SET NULL");
   addColumnIfMissing(db, "users", "phase_templates_seeded", "INTEGER NOT NULL DEFAULT 0");
   db.exec("CREATE INDEX IF NOT EXISTS idx_photos_card ON photos(card_id)");
@@ -461,6 +462,7 @@ export type Project = {
   current_phase_id: number | null;
   phase_gates_enabled: number; // 0 or 1
   phases_set_at: string | null;
+  scope_summary: string;
 };
 
 export type HoldingCostItem = {
