@@ -152,3 +152,11 @@ export function getUserFromApiKey(key: string): User | null {
   getDb().prepare("UPDATE api_keys SET last_used_at = datetime('now') WHERE key_hash = ?").run(hash);
   return user;
 }
+
+// Name the owner gave an API key, used to label agent activity on the board.
+export function getApiKeyName(key: string): string | null {
+  const row = getDb().prepare("SELECT name FROM api_keys WHERE key_hash = ?").get(hashApiKey(key)) as
+    | { name: string }
+    | undefined;
+  return row?.name ?? null;
+}

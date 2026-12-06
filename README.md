@@ -49,6 +49,17 @@ Pro accounts can connect an LLM or their own tools under Settings → API access
 
 Covers projects (list/create/get/update, `POST /api/v1/projects/:id/clone`, `archived: true/false` on update; `arv_source` is `"comps"` or `"manual"`, and sending `arv` alone switches to manual) and, per project, budget items (list/add/update/delete, including renaming via `category`) and transactions (list/add/update — `PATCH /api/v1/projects/:id/transactions/:txId` takes any of `vendor`, `tx_date`, `tx_type`, `payment_method`, plus either `items` to replace the line items or `category` to recategorize them all). Project deletion and photo uploads aren't exposed via the API; those stay UI-only. `lib/api-auth.ts` has the auth/ownership checks shared by every route under `app/api/v1/`.
 
+### Rehab project board API
+
+Each project has a kanban board (`/projects/:id/board`) tied to its budget lines and the 12 rehab phases. The board API is for an agent (e.g. Renovation Rob) and enforces the same rules as the screens (`lib/board.ts`; routes use `lib/board-api.ts`):
+
+- `GET /api/v1/projects/:id/board` — columns with card order, cards (live budgeted/spent per linked line), phases, phase bar, header metrics. `GET /api/v1/boards/portfolio` (`?all=1` adds completed projects).
+- `POST /api/v1/projects/:id/board/cards` — create-or-update. Matched by `external_id`, else by `budget_item_id`, so retries never duplicate; 201 created, 200 updated, 409 `duplicate_idempotency_key` if the two point at different cards. Fields: `title`, `phase`, `kind` (work/permit/inspection), `budget_item_id`, `vendor`, `bid_amount`, `start_date`, `due_date`, `waiting_on`, `notes`, `checklist`, `column`.
+- `GET/PATCH .../board/cards/:cardId`; `POST .../move` (`column` = id, role such as `in_progress`, or name; optional `position`) returns `warnings` and `invoice_prompt`; `POST .../notes`, `.../photos` (multipart `file`, `kind` before/after, `caption`; or JSON `photo_id`), `.../checklist`, `PATCH .../checklist/:itemId`, `POST/DELETE .../dependencies`, `POST .../transactions` (link an existing transaction).
+- `GET/PATCH /api/v1/projects/:id/phases` — `current_phase` (or `null` for automatic), `skip`/`unskip`, `complete`/`reopen`.
+
+API keys can't change budget or invoice amounts (400 `budget_readonly`), turn phase gates on or off or set permit/inspection flags (403 `owner_only`), add permit/inspection cards for a phase the owner hasn't flagged (403 `permit_not_flagged`), or edit columns. Every agent change is logged on the card with the key's name.
+
 ## Going live
 
 1. Push this folder to GitHub
