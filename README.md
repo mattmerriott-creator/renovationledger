@@ -60,6 +60,17 @@ Each project has a kanban board (`/projects/:id/board`) tied to its budget lines
 
 API keys can't change budget or invoice amounts (400 `budget_readonly`), turn phase gates on or off or set permit/inspection flags (403 `owner_only`), add permit/inspection cards for a phase the owner hasn't flagged (403 `permit_not_flagged`), or edit columns. Every agent change is logged on the card with the key's name.
 
+### Deal CRM (paid plans)
+
+`/crm` is a seller-lead pipeline: property facts (address, type, beds/baths/sqft, lot, year built, condition), contact name/phone/email, lead source, asking price and ARV (with the ARV − asking spread worked out). Leads start in **Lead** and move through **Contacted → Property walked → Contract sent → Contract won → Closed**, or **Not interested** from any stage. Drag cards between columns, or open a lead to edit it, move it, add notes, or (once won) create a rehab project from it. Free accounts see an upgrade notice; rules live in `lib/crm.ts`, stage names in `lib/crm-stages.ts`.
+
+Everything is readable and writable by an agent, two ways, with the same `rl_live_...` key:
+
+- REST: `GET /api/v1/crm` (stages with counts/totals, every lead), `GET/POST /api/v1/crm/leads` (`?stage=`, `?q=`, `?limit=`; POST is idempotent by `external_id`: 201 created, 200 updated), `GET/PATCH/DELETE /api/v1/crm/leads/:leadId` (PATCH any field; `stage` moves it), `POST .../move` (`stage` key or name, optional 0-based `position`), `POST .../notes` (`body`), `POST .../convert` (creates a linked project). Money fields take numbers or text like `"$185,000"` / `"185k"`.
+- MCP: `POST /api/mcp` (Streamable HTTP, stateless JSON, header `Authorization: Bearer rl_live_...`). Tools: `crm_pipeline`, `crm_list_leads`, `crm_get_lead`, `crm_create_lead`, `crm_update_lead`, `crm_move_lead`, `crm_add_note`, `crm_delete_lead`, `crm_convert_to_project`. Rule errors come back as tool errors (`isError: true`) the model can read and fix.
+
+Every agent change is written to the lead's activity log under the API key's name.
+
 ## Going live
 
 1. Push this folder to GitHub

@@ -499,3 +499,19 @@ table.data tfoot td { font-weight: 700; border-top: 2px solid var(--color-dark);
 .yn { display: inline-flex; gap: 4px; }
 .yn button { min-width: 52px; min-height: 38px; border-radius: var(--radius-full); border: 1.5px solid var(--color-border); background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--color-text-secondary); cursor: pointer; }
 .yn button[aria-pressed="true"] { background: var(--color-dark); border-color: var(--color-dark); color: var(--color-white); }
+
+/* ---------- Deal CRM ---------- */
+.crm-stats { margin-bottom: 16px; gap: 8px; }
+@media (max-width: 760px) { .crm-stats { grid-template-columns: 1fr 1fr; } }
+.crm-stat { font-size: 24px; font-weight: 700; }
+.crm-col-sub { font-size: 12px; color: var(--color-text-muted); padding: 0 6px; margin-top: -4px; }
+.crm-col-dead { opacity: 0.85; }
+.crm-nums { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--color-text-secondary); }
+.crm-nums b { color: var(--color-text-primary); }
+.bdg-spread { background: #e8f2c4; color: #3d4a0c; }
+.crm-hero-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; font-size: 12px; color: #c9ccc2; }
+.crm-hero-nums b { display: block; color: var(--color-white); font-size: 16px; overflow-wrap: anywhere; }
+.crm-activity { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.crm-activity li { border-bottom: 1px solid #f1eee5; padding-bottom: 8px; }
+.crm-activity li.note { background: var(--color-cream-alt); border-radius: var(--radius-md); padding: 8px 10px; border: none; }
+.crm-activity .who { font-size: 12px; color: var(--color-text-muted); margin-bottom: 2px; }
