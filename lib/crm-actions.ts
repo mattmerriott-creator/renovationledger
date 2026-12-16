@@ -61,3 +61,16 @@ export async function deleteLeadAction(leadId: number) {
 export async function convertLeadAction(leadId: number) {
   return run((uid) => C.convertLeadToProject(uid, leadId, U));
 }
+
+// Close the deal (if needed) and push it into the renovation workflow.
+export async function startRehabAction(leadId: number) {
+  const r = await run((uid) => {
+    const out = C.startRehabFromLead(uid, leadId, U);
+    return { project_id: out.project_id, board_url: out.board_url, created: out.created };
+  });
+  if (r.ok) {
+    revalidatePath("/boards");
+    revalidatePath("/dashboard");
+  }
+  return r;
+}

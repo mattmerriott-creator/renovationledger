@@ -6,21 +6,34 @@ import { useState } from "react";
 import type { LeadActivity, LeadView } from "@/lib/crm";
 import { CRM_STAGES } from "@/lib/crm-stages";
 import { money } from "@/lib/format";
-import { addLeadNoteAction, convertLeadAction, deleteLeadAction, moveLeadAction, updateLeadAction } from "@/lib/crm-actions";
+import { addLeadNoteAction, convertLeadAction, deleteLeadAction, moveLeadAction, startRehabAction, updateLeadAction } from "@/lib/crm-actions";
 import { useToast } from "../../projects/[id]/board/ui";
 import LeadFields, { leadFormData } from "../LeadForm";
+import StartRehabSheet from "../StartRehabSheet";
 
 function when(ts: string) {
   const d = new Date(ts.includes("T") ? ts : ts.replace(" ", "T") + "Z");
   return isNaN(d.getTime()) ? ts : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-export default function LeadDetail({ lead }: { lead: LeadView & { activity: LeadActivity[] } }) {
+type Linked = { id: number; status: string } | null;
+
+export default function LeadDetail({ lead, project }: { lead: LeadView & { activity: LeadActivity[] }; project: Linked }) {
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [formKey, setFormKey] = useState(0);
+  const [closing, setClosing] = useState(false);
+  const rehabStarted = !!project && project.status !== "planning";
+
+  const startRehab = async () => {
+    setBusy(true);
+    const r = await startRehabAction(lead.id);
+    setBusy(false);
+    if (!r.ok) return toast.show(r.error, true);
+    router.push(r.board_url);
+  };
 
   const act = async (fn: () => Promise<{ ok: boolean; error?: string }>, okMsg: string) => {
     setBusy(true);
@@ -93,35 +106,66 @@ export default function LeadDetail({ lead }: { lead: LeadView & { activity: Lead
                   type="button"
                   aria-pressed={lead.stage === s.key}
                   disabled={busy || lead.stage === s.key}
-                  onClick={() => act(() => moveLeadAction(lead.id, s.key), `Moved to ${s.name}`)}
+                  onClick={async () => {
+                    const ok = await act(() => moveLeadAction(lead.id, s.key), `Moved to ${s.name}`);
+                    if (ok && s.key === "closed" && !rehabStarted) setClosing(true);
+                  }}
                 >
                   {s.name}
                 </button>
               ))}
             </div>
-            {(lead.stage === "contract_won" || lead.stage === "closed" || lead.project_id) && (
-              <div>
-                {lead.project_id ? (
-                  <Link href={`/projects/${lead.project_id}`} className="btn btn-ghost btn-sm">
-                    Open project →
-                  </Link>
-                ) : (
-                  <button
-                    className="btn btn-primary btn-sm"
-                    disabled={busy}
-                    onClick={async () => {
-                      setBusy(true);
-                      const r = await convertLeadAction(lead.id);
-                      setBusy(false);
-                      if (!r.ok) return toast.show(r.error, true);
-                      router.push(`/projects/${r.project_id}`);
-                    }}
-                  >
-                    Create rehab project from this deal
-                  </button>
-                )}
+            {rehabStarted ? (
+              <div className="crm-handoff">
+                <div className="small">
+                  <b>In the renovation workflow.</b> This deal&apos;s rehab project is {project!.status}.
+                </div>
+                <Link href={`/projects/${project!.id}/board`} className="btn btn-primary btn-sm">
+                  Open rehab board →
+                </Link>
               </div>
-            )}
+            ) : lead.stage === "closed" || lead.stage === "contract_won" ? (
+              <div className="crm-handoff">
+                <div className="small">
+                  {lead.stage === "closed" ? (
+                    <b>Deal closed — push it into the renovation workflow.</b>
+                  ) : (
+                    <b>Under contract. When it closes, start the rehab here.</b>
+                  )}{" "}
+                  Creates the project{project ? " (already linked)" : ""}, sets it Active from today and opens its rehab board.
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button className="btn btn-primary btn-sm" disabled={busy} onClick={startRehab}>
+                    {lead.stage === "closed" ? "Start rehab → board" : "Close deal & start rehab"}
+                  </button>
+                  {project ? (
+                    <Link href={`/projects/${project.id}`} className="btn btn-ghost btn-sm">
+                      Open project
+                    </Link>
+                  ) : (
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      disabled={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        const r = await convertLeadAction(lead.id);
+                        setBusy(false);
+                        if (!r.ok) return toast.show(r.error, true);
+                        router.push(`/projects/${r.project_id}`);
+                      }}
+                    >
+                      Create project only (Planning)
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : project ? (
+              <div>
+                <Link href={`/projects/${project.id}`} className="btn btn-ghost btn-sm">
+                  Open project →
+                </Link>
+              </div>
+            ) : null}
           </section>
 
           <section className="dsec">
@@ -183,6 +227,18 @@ export default function LeadDetail({ lead }: { lead: LeadView & { activity: Lead
           </section>
         </div>
       </div>
+      {closing && (
+        <StartRehabSheet
+          leadId={lead.id}
+          address={lead.address}
+          hasProject={!!project}
+          onClose={() => setClosing(false)}
+          onError={(m) => {
+            setClosing(false);
+            toast.show(m, true);
+          }}
+        />
+      )}
       {toast.node}
     </>
   );

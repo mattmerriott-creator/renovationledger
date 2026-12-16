@@ -515,3 +515,4 @@ table.data tfoot td { font-weight: 700; border-top: 2px solid var(--color-dark);
 .crm-activity li { border-bottom: 1px solid #f1eee5; padding-bottom: 8px; }
 .crm-activity li.note { background: var(--color-cream-alt); border-radius: var(--radius-md); padding: 8px 10px; border: none; }
 .crm-activity .who { font-size: 12px; color: var(--color-text-muted); margin-bottom: 2px; }
+.crm-handoff { display: flex; flex-direction: column; gap: 10px; background: #f4f8e2; border: 1.5px solid #8fa82a; border-radius: var(--radius-md); padding: 12px; }

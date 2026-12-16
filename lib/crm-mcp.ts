@@ -17,6 +17,7 @@ import {
   listLeads,
   moveLead,
   parseLeadInput,
+  startRehabFromLead,
   updateLead,
 } from "./crm";
 import { CRM_STAGE_KEYS, CRM_PROPERTY_TYPES, normalizeStage } from "./crm-stages";
@@ -136,11 +137,23 @@ export const CRM_TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: true },
   },
   {
+    name: "crm_start_rehab",
+    title: "Close the deal and start the rehab",
+    description:
+      "The closing hand-off: marks the lead Closed (if it isn't already) and pushes it into the renovation workflow — creates the RenovationLedger project (or reuses the linked one), sets it Active with today as the start date, and sets up its rehab board. Use this when a deal closes. Safe to repeat.",
+    inputSchema: { type: "object", properties: { lead_id: leadId }, required: ["lead_id"] },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+  },
+  {
     name: "crm_convert_to_project",
     title: "Create a project from a CRM lead",
     description:
-      "Create a RenovationLedger rehab project from a won deal (address, property facts, ARV, asking price as purchase price) and link it to the lead. Returns the existing project if already converted.",
-    inputSchema: { type: "object", properties: { lead_id: leadId }, required: ["lead_id"] },
+      "Create a RenovationLedger rehab project from a won deal (address, property facts, ARV, asking price as purchase price) and link it to the lead. Returns the existing project if already converted. Leaves the lead's stage alone and the project in Planning unless start is true; for a closed deal use crm_start_rehab.",
+    inputSchema: {
+      type: "object",
+      properties: { lead_id: leadId, start: { type: "boolean", description: "Also make the project Active on the renovation board." } },
+      required: ["lead_id"],
+    },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   },
 ] as const;
@@ -191,8 +204,10 @@ export function callCrmTool(user: User, actor: CrmActor, name: string, args: Jso
       deleteLead(user.id, id);
       return { deleted: true, lead_id: id };
     }
+    case "crm_start_rehab":
+      return startRehabFromLead(user.id, requireLeadId(args), actor);
     case "crm_convert_to_project":
-      return convertLeadToProject(user.id, requireLeadId(args), actor);
+      return convertLeadToProject(user.id, requireLeadId(args), actor, { start: args.start === true });
     default:
       throw new McpMethodError(-32602, `Unknown tool: ${name}`);
   }
@@ -236,7 +251,7 @@ export function handleMcpMessage(user: User, actor: CrmActor, msg: unknown): Jso
             instructions:
               "Deal CRM for a real estate investor. Leads move through stages: lead, contacted, property_walked, contract_sent, contract_won, closed, not_interested. " +
               "Look a lead up with crm_list_leads (query by address or seller name) before creating one, or pass external_id so retries don't duplicate. " +
-              "Log call and walkthrough details with crm_add_note. Every change is recorded on the lead with this API key's name.",
+              "Log call and walkthrough details with crm_add_note. When a deal closes, use crm_start_rehab to push it into the renovation workflow (project + rehab board). Every change is recorded on the lead with this API key's name.",
           },
         };
       }

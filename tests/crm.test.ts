@@ -10,6 +10,8 @@ import * as leadRoute from "@/app/api/v1/crm/leads/[leadId]/route";
 import * as moveRoute from "@/app/api/v1/crm/leads/[leadId]/move/route";
 import * as notesRoute from "@/app/api/v1/crm/leads/[leadId]/notes/route";
 import * as convertRoute from "@/app/api/v1/crm/leads/[leadId]/convert/route";
+import * as startRoute from "@/app/api/v1/crm/leads/[leadId]/start-rehab/route";
+import * as Board from "@/lib/board";
 import * as mcpRoute from "@/app/api/mcp/route";
 
 const BASE = "http://localhost/api";
@@ -211,6 +213,43 @@ describe("pipeline workflow", () => {
   });
 });
 
+describe("closing hand-off to the renovation workflow", () => {
+  const project = (id: number) => getDb().prepare("SELECT * FROM projects WHERE id = ?").get(id) as Record<string, unknown>;
+
+  it("start-rehab closes the deal, creates an Active project and sets up its board", async () => {
+    const id = (await create({ address: "30 Close St", stage: "contract_won", asking_price: 80000, arv: 170000 })).json.lead.id;
+    const res = await startRoute.POST(req("POST", `/v1/crm/leads/${id}/start-rehab`, key), p(id));
+    expect(res.status).toBe(201);
+    const r = await res.json();
+    expect(r.lead.stage).toBe("closed");
+    expect(r.started).toBe(true);
+    expect(r.board_url).toBe(`/projects/${r.project_id}/board`);
+    expect(project(r.project_id)).toMatchObject({ status: "active", start_date: Board.todayStr(), purchase_price: 80000, arv: 170000 });
+    expect(Board.getColumns(r.project_id).length).toBeGreaterThan(0);
+    expect(Board.getPortfolio(userId).map((x) => x.project_id)).toContain(r.project_id);
+  });
+
+  it("is safe to repeat and reuses a project created earlier in Planning", async () => {
+    const id = (await create({ address: "31 Again Ave", stage: "contract_won" })).json.lead.id;
+    const conv = await (await convertRoute.POST(req("POST", `/v1/crm/leads/${id}/convert`, key), p(id))).json();
+    expect(project(conv.project_id).status).toBe("planning");
+    Crm.moveLead(userId, id, "closed", undefined, Crm.CRM_USER_ACTOR);
+    const r1 = await (await startRoute.POST(req("POST", `/v1/crm/leads/${id}/start-rehab`, key), p(id))).json();
+    expect(r1).toMatchObject({ project_id: conv.project_id, created: false, started: true });
+    expect(project(conv.project_id).status).toBe("active");
+    const r2 = await startRoute.POST(req("POST", `/v1/crm/leads/${id}/start-rehab`, key), p(id));
+    expect(r2.status).toBe(200);
+    expect((await r2.json()).started).toBe(false);
+    expect(getDb().prepare("SELECT COUNT(*) c FROM projects WHERE user_id = ?").get(userId)).toEqual({ c: 1 });
+  });
+
+  it("won't start a lead marked Not interested", async () => {
+    const id = (await create({ address: "32 Nope Rd", stage: "not_interested" })).json.lead.id;
+    const res = await startRoute.POST(req("POST", `/v1/crm/leads/${id}/start-rehab`, key), p(id));
+    expect(res.status).toBe(409);
+  });
+});
+
 describe("MCP endpoint", () => {
   let rpcId = 0;
   async function rpc(method: string, params?: unknown, k: string | null = key) {
@@ -238,7 +277,7 @@ describe("MCP endpoint", () => {
     const list = await rpc("tools/list");
     const names = list.json.result.tools.map((t: { name: string }) => t.name);
     expect(names).toEqual(
-      expect.arrayContaining(["crm_pipeline", "crm_list_leads", "crm_get_lead", "crm_create_lead", "crm_update_lead", "crm_move_lead", "crm_add_note", "crm_delete_lead"])
+      expect.arrayContaining(["crm_pipeline", "crm_list_leads", "crm_get_lead", "crm_create_lead", "crm_update_lead", "crm_move_lead", "crm_add_note", "crm_delete_lead", "crm_start_rehab"])
     );
     expect((await rpc("nope/method")).json.error.code).toBe(-32601);
   });
@@ -261,6 +300,10 @@ describe("MCP endpoint", () => {
     const listed = (await call("crm_list_leads", { stage: "property_walked" })).structuredContent;
     expect(listed.count).toBe(1);
     expect((await call("crm_pipeline")).structuredContent.totals.open).toBe(1);
+
+    const started = (await call("crm_start_rehab", { lead_id: id })).structuredContent;
+    expect(started.lead.stage).toBe("closed");
+    expect(started.board_url).toMatch(/^\/projects\/\d+\/board$/);
 
     expect((await call("crm_delete_lead", { lead_id: id })).structuredContent.deleted).toBe(true);
     expect(Crm.listLeads(userId)).toHaveLength(0);

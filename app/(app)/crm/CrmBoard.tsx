@@ -24,6 +24,7 @@ import { money } from "@/lib/format";
 import { createLeadAction, moveLeadAction } from "@/lib/crm-actions";
 import { Sheet, useToast } from "../projects/[id]/board/ui";
 import LeadFields, { leadFormData } from "./LeadForm";
+import StartRehabSheet from "./StartRehabSheet";
 
 type Order = Record<CrmStage, number[]>;
 
@@ -46,6 +47,7 @@ export default function CrmBoard({ pipeline }: { pipeline: Pipeline }) {
   const [activeId, setActiveId] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
   const [q, setQ] = useState("");
+  const [closing, setClosing] = useState<LeadView | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const toast = useToast();
 
@@ -97,6 +99,8 @@ export default function CrmBoard({ pipeline }: { pipeline: Pipeline }) {
     }
     if (to !== from) toast.show(`Moved to ${CRM_STAGES.find((s) => s.key === to)!.name}`);
     router.refresh();
+    // A deal that just closed: offer the hand-off to the renovation workflow.
+    if (to === "closed" && from !== "closed") setClosing(leads.get(id) ?? null);
   };
 
   const jumpTo = (s: CrmStage) => {
@@ -198,6 +202,18 @@ export default function CrmBoard({ pipeline }: { pipeline: Pipeline }) {
           }}
         />
       )}
+      {closing && (
+        <StartRehabSheet
+          leadId={closing.id}
+          address={closing.address}
+          hasProject={!!closing.project_id}
+          onClose={() => setClosing(null)}
+          onError={(m) => {
+            setClosing(null);
+            toast.show(m, true);
+          }}
+        />
+      )}
       {toast.node}
     </>
   );
@@ -260,7 +276,11 @@ function LeadTile({ lead, overlay = false }: { lead: LeadView; overlay?: boolean
       <div className="badges">
         {lead.spread !== null && <span className={`bdg ${lead.spread > 0 ? "bdg-spread" : "bdg-over"}`}>{money(lead.spread)} spread</span>}
         {lead.days_in_stage > 0 && <span className="bdg bdg-muted">{lead.days_in_stage}d in stage</span>}
-        {lead.project_id && <span className="bdg bdg-inv">Project</span>}
+        {lead.project_id && (
+          <Link href={`/projects/${lead.project_id}/board`} className="bdg bdg-inv" onPointerDown={(e) => e.stopPropagation()}>
+            Rehab board →
+          </Link>
+        )}
       </div>
     </div>
   );

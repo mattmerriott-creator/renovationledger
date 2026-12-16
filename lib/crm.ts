@@ -9,6 +9,7 @@
 
 import getDb from "./db";
 import { createProjectRecord } from "./projects";
+import { ensureBoard, todayStr } from "./board";
 import { CRM_STAGES, CrmStage, CRM_PROPERTY_TYPES, normalizeStage, stageName } from "./crm-stages";
 
 export class CrmError extends Error {
@@ -394,31 +395,77 @@ export function deleteLead(userId: number, leadId: number) {
   })();
 }
 
-// Turns a won deal into a RenovationLedger project (address, property facts,
-// ARV, and the asking price as a starting purchase price), and links the two.
-// Running it again returns the project already linked.
-export function convertLeadToProject(userId: number, leadId: number, actor: CrmActor): { project_id: number; created: boolean } {
+// Turns a deal into a RenovationLedger project (address, property facts,
+// ARV, and the asking price as a starting purchase price), links the two, and
+// sets up the project's rehab board. Running it again returns the project
+// already linked. With start: true the project goes straight to Active with
+// today as its start date — the "deal closed, rehab starts" hand-off.
+export type ConvertResult = { project_id: number; created: boolean; started: boolean; board_url: string };
+
+export function convertLeadToProject(
+  userId: number,
+  leadId: number,
+  actor: CrmActor,
+  opts: { start?: boolean } = {}
+): ConvertResult {
   const lead = getRow(userId, leadId);
-  if (lead.project_id) {
-    const still = getDb().prepare("SELECT id FROM projects WHERE id = ? AND user_id = ?").get(lead.project_id, userId);
-    if (still) return { project_id: lead.project_id, created: false };
+  const d = getDb();
+  return d.transaction((): ConvertResult => {
+    let projectId: number | null = null;
+    let created = false;
+    if (lead.project_id) {
+      const still = d.prepare("SELECT id FROM projects WHERE id = ? AND user_id = ?").get(lead.project_id, userId);
+      if (still) projectId = lead.project_id;
+    }
+    if (!projectId) {
+      projectId = createProjectRecord(userId, {
+        name: lead.address,
+        address: lead.address,
+        city: lead.city,
+        state: lead.state,
+        zip: lead.zip,
+        property_type: lead.property_type === "multi_family" ? "multi_family" : "single_family",
+        status: "planning",
+        purchase_price: lead.asking_price,
+        arv: lead.arv || undefined,
+        beds: lead.beds,
+        baths: lead.baths,
+        sqft: lead.sqft,
+        notes: lead.notes,
+      }).projectId;
+      created = true;
+      d.prepare("UPDATE crm_leads SET project_id = ?, updated_at = datetime('now') WHERE id = ?").run(projectId, leadId);
+      logLeadActivity(leadId, "project", "Created a project from this lead", actor);
+    }
+    ensureBoard(projectId);
+
+    let started = false;
+    if (opts.start) {
+      const p = d.prepare("SELECT status, start_date FROM projects WHERE id = ?").get(projectId) as { status: string; start_date: string };
+      if (p.status === "planning") {
+        d.prepare("UPDATE projects SET status = 'active', start_date = CASE WHEN start_date = '' THEN ? ELSE start_date END WHERE id = ?").run(
+          todayStr(),
+          projectId
+        );
+        logLeadActivity(leadId, "project", "Rehab started — project is Active on the renovation board", actor);
+        started = true;
+      }
+    }
+    return { project_id: projectId, created, started, board_url: `/projects/${projectId}/board` };
+  })();
+}
+
+// The closing hand-off in one step: marks the deal Closed (if it isn't yet)
+// and pushes it into the renovation workflow — an Active project with its
+// rehab board ready.
+export function startRehabFromLead(userId: number, leadId: number, actor: CrmActor): ConvertResult & { lead: LeadView } {
+  const before = getRow(userId, leadId);
+  if (before.stage === "not_interested") {
+    throw new CrmError(409, "lead_not_interested", "This lead is marked Not interested. Move it to Closed first.");
   }
-  const { projectId } = createProjectRecord(userId, {
-    name: lead.address,
-    address: lead.address,
-    city: lead.city,
-    state: lead.state,
-    zip: lead.zip,
-    property_type: lead.property_type === "multi_family" ? "multi_family" : "single_family",
-    status: "planning",
-    purchase_price: lead.asking_price,
-    arv: lead.arv || undefined,
-    beds: lead.beds,
-    baths: lead.baths,
-    sqft: lead.sqft,
-    notes: lead.notes,
-  });
-  getDb().prepare("UPDATE crm_leads SET project_id = ?, updated_at = datetime('now') WHERE id = ?").run(projectId, leadId);
-  logLeadActivity(leadId, "project", "Created a project from this lead", actor);
-  return { project_id: projectId, created: true };
+  return getDb().transaction(() => {
+    if (before.stage !== "closed") moveLead(userId, leadId, "closed", undefined, actor);
+    const r = convertLeadToProject(userId, leadId, actor, { start: true });
+    return { ...r, lead: toView(getRow(userId, leadId)) };
+  })();
 }
