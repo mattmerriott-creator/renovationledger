@@ -106,6 +106,11 @@ export function canUseApi(user: Pick<User, "plan">): boolean {
   return user.plan !== "free";
 }
 
+// The deal CRM is a paid-plan feature, gated the same way as the API.
+export function canUseCrm(user: Pick<User, "plan">): boolean {
+  return user.plan !== "free";
+}
+
 function hashApiKey(key: string): string {
   // Unlike a password, an API key is already high-entropy (192 random bits),
   // so a fast hash is fine here — scrypt's slowness defends against guessing

@@ -137,7 +137,26 @@ export default async function SettingsPage({
                   <li><code>POST /api/v1/projects/:id/board/cards</code> (idempotent by <code>external_id</code>, else budget line), <code>GET/PATCH .../cards/:cardId</code></li>
                   <li><code>POST .../cards/:cardId/move</code>, <code>/notes</code>, <code>/photos</code>, <code>/checklist</code>, <code>/dependencies</code>, <code>/transactions</code> (link only)</li>
                   <li><code>GET/PATCH /api/v1/projects/:id/phases</code> (current phase, skip/unskip; gates and permit flags stay owner-only)</li>
+                  <li><code>GET /api/v1/crm</code> (pipeline), <code>GET/POST /api/v1/crm/leads</code> (POST idempotent by <code>external_id</code>)</li>
+                  <li><code>GET/PATCH/DELETE /api/v1/crm/leads/:leadId</code>, <code>POST .../move</code>, <code>/notes</code>, <code>/convert</code></li>
                 </ul>
+                <p className="small secondary" style={{ marginTop: 12 }}>
+                  <strong>MCP connector (deal CRM):</strong> point an MCP client at <code>https://yourdomain.com/api/mcp</code> with the same
+                  bearer header. It exposes tools to list, read, create, update, move, note, delete and convert CRM leads.
+                </p>
+                <pre
+                  className="small"
+                  style={{
+                    background: "var(--color-cream-alt)",
+                    padding: 12,
+                    borderRadius: "var(--radius-md)",
+                    overflowX: "auto",
+                  }}
+                >
+{`claude mcp add --transport http renovationledger \
+  https://yourdomain.com/api/mcp \
+  --header "Authorization: Bearer rl_live_..."`}
+                </pre>
                 <p className="small muted" style={{ marginTop: 8 }}>
                   A sub-item&apos;s parent must be an existing top-level item in the same project — nesting is one level deep, so an item that already has its own sub-items can&apos;t be nested under another one.
                 </p>

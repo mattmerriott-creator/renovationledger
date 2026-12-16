@@ -255,6 +255,56 @@ function migrate(db: Database.Database) {
   }
 
   migrateBoard(db);
+  migrateCrm(db);
+}
+
+// Deal CRM (paid feature): one row per seller lead, moved through the
+// pipeline stages in lib/crm-stages.ts. Additive only — new tables.
+function migrateCrm(db: Database.Database) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS crm_leads (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      stage TEXT NOT NULL DEFAULT 'lead',
+      position INTEGER NOT NULL DEFAULT 0,
+      address TEXT NOT NULL,
+      city TEXT NOT NULL DEFAULT '',
+      state TEXT NOT NULL DEFAULT '',
+      zip TEXT NOT NULL DEFAULT '',
+      property_type TEXT NOT NULL DEFAULT 'single_family',
+      beds REAL NOT NULL DEFAULT 0,
+      baths REAL NOT NULL DEFAULT 0,
+      sqft INTEGER NOT NULL DEFAULT 0,
+      lot_size TEXT NOT NULL DEFAULT '',
+      year_built INTEGER NOT NULL DEFAULT 0,
+      condition TEXT NOT NULL DEFAULT '',
+      contact_name TEXT NOT NULL DEFAULT '',
+      contact_phone TEXT NOT NULL DEFAULT '',
+      contact_email TEXT NOT NULL DEFAULT '',
+      asking_price REAL NOT NULL DEFAULT 0,
+      arv REAL NOT NULL DEFAULT 0,
+      source TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      external_id TEXT,
+      project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL,
+      stage_changed_at TEXT NOT NULL DEFAULT (datetime('now')),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_crm_leads_user ON crm_leads(user_id, stage, position);
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_crm_leads_external_id ON crm_leads(user_id, external_id) WHERE external_id IS NOT NULL;
+
+    CREATE TABLE IF NOT EXISTS crm_activities (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      lead_id INTEGER NOT NULL REFERENCES crm_leads(id) ON DELETE CASCADE,
+      type TEXT NOT NULL,
+      body TEXT NOT NULL DEFAULT '',
+      actor TEXT NOT NULL DEFAULT 'user',
+      actor_label TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_crm_activity_lead ON crm_activities(lead_id, id);
+  `);
 }
 
 // Rehab project board: status columns, cards, phases, templates. Everything
