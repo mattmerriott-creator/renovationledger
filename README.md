@@ -94,6 +94,8 @@ An **At a glance** panel at the top recalculates as you type. It shows:
 
 Every chart has hover tooltips and a table view.
 
+**Import / export:** the Notes section exports the whole analysis as a `.json` file, and imports one, replacing the current inputs until you Save. A new commercial project's template picker can also start from an imported file. Use it to copy a deal between projects or keep a starting template.
+
 ## Going live
 
 1. Push this folder to GitHub

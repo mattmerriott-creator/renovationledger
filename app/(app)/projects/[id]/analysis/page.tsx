@@ -20,7 +20,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ id: s
             <p className="small secondary">Unit mix, occupancy, NOI, debt, value at sale and returns for everyone in the deal.</p>
           </div>
         </div>
-        <IncomeAnalysisSection user={user} projectId={project.id} />
+        <IncomeAnalysisSection user={user} projectId={project.id} projectName={project.name} />
       </>
     );
   }

@@ -13,6 +13,7 @@ import {
   blankLoan,
   blankOtherIncome,
   blankUnitType,
+  normalizeAnalysis,
   runModel,
   toNum,
   type IncomeAnalysis,
@@ -91,6 +92,45 @@ const DelBtn = ({ onClick, label }: { onClick: () => void; label: string }) => (
   </button>
 );
 
+// ---------- Import / export ----------
+
+const EXPORT_KIND = "renovationledger.income_analysis";
+
+// Accepts an exported file ({ kind, analysis }) or a bare analysis object.
+// Returns the analysis, normalized, or an error message.
+function parseImport(text: string): { ok: true; analysis: IncomeAnalysis } | { ok: false; error: string } {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, error: "That file isn't valid JSON." };
+  }
+  const obj = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
+  const body = obj && obj.kind === EXPORT_KIND && obj.analysis && typeof obj.analysis === "object" ? (obj.analysis as Record<string, unknown>) : obj;
+  if (!body || !Array.isArray(body.unit_types) || !("purchase_price" in body)) {
+    return { ok: false, error: "That file isn't an income analysis export." };
+  }
+  return { ok: true, analysis: normalizeAnalysis(body) };
+}
+
+function readFile(file: File): Promise<string> {
+  return file.text();
+}
+
+function downloadAnalysis(a: IncomeAnalysis, name: string) {
+  const blob = new Blob([JSON.stringify({ kind: EXPORT_KIND, version: 1, exported_at: new Date().toISOString(), analysis: normalizeAnalysis(a) }, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${(name || "income-analysis").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "income-analysis"}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 // ---------- Template picker ----------
 
 export function StartIncomeAnalysis({ projectId }: { projectId: number }) {
@@ -121,6 +161,31 @@ export function StartIncomeAnalysis({ projectId }: { projectId: number }) {
           </button>
         ))}
       </div>
+      <p className="small secondary" style={{ marginTop: 16 }}>
+        Have a saved analysis?{" "}
+        <label className="ia-link" style={{ fontSize: 14 }}>
+          {busy === "import" ? "Importing…" : "Import a .json file"}
+          <input
+            type="file"
+            accept=".json,application/json"
+            hidden
+            disabled={!!busy}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              setErr("");
+              const parsed = parseImport(await readFile(file));
+              if (!parsed.ok) return setErr(parsed.error);
+              setBusy("import");
+              const r = await saveIncomeAnalysisAction(projectId, parsed.analysis);
+              setBusy(null);
+              if (!r.ok) return setErr(r.error);
+              router.refresh();
+            }}
+          />
+        </label>
+      </p>
     </div>
   );
 }
@@ -129,10 +194,12 @@ export function StartIncomeAnalysis({ projectId }: { projectId: number }) {
 
 export default function IncomeAnalysisClient({
   projectId,
+  projectName = "",
   initial,
   budgetTotal,
 }: {
   projectId: number;
+  projectName?: string;
   initial: IncomeAnalysis;
   budgetTotal: number;
 }) {
@@ -716,7 +783,29 @@ export default function IncomeAnalysisClient({
       <section className="card ia-sec">
         <h3 className="ia-h">Notes</h3>
         <textarea aria-label="Notes" rows={4} value={a.notes} onChange={(e) => set({ notes: e.target.value })} placeholder="Assumptions, seller info, things to verify…" />
-        <div style={{ marginTop: 12 }}>
+        <div style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => downloadAnalysis(a, projectName)}>
+            Export (.json)
+          </button>
+          <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>
+            Import…
+            <input
+              type="file"
+              accept=".json,application/json"
+              hidden
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                const parsed = parseImport(await readFile(file));
+                if (!parsed.ok) return setMsg({ text: parsed.error, err: true });
+                if (!confirm("Replace everything in this analysis with the imported file? Nothing is saved until you click Save.")) return;
+                setA(parsed.analysis);
+                setDirty(true);
+                setMsg({ text: "Imported. Review it, then Save.", err: false });
+              }}
+            />
+          </label>
           <button
             type="button"
             className="btn btn-ghost btn-sm"
