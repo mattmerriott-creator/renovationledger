@@ -111,6 +111,11 @@ export function canUseCrm(user: Pick<User, "plan">): boolean {
   return user.plan !== "free";
 }
 
+// Income property (commercial) analysis is a paid-plan feature too.
+export function canUseIncomeAnalysis(user: Pick<User, "plan">): boolean {
+  return user.plan !== "free";
+}
+
 function hashApiKey(key: string): string {
   // Unlike a password, an API key is already high-entropy (192 random bits),
   // so a fast hash is fine here — scrypt's slowness defends against guessing

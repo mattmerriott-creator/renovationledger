@@ -8,12 +8,12 @@ const SITE_URL = process.env.SITE_URL || "http://localhost:3000";
 export const metadata: Metadata = {
   title: "Rehab & New Build Project Tracking Software | RenovationLedger",
   description:
-    "Track rehabs and new builds start to finish. Build the budget, log every dollar, manage lender draws, pull sold comps, and hand your lender a clean report.",
+    "Work the lead, run the numbers, run the rehab. Deal CRM, rehab boards, budgets, draws, sold comps, commercial income analysis, and lender-ready reports for real estate investors.",
   alternates: { canonical: SITE_URL },
   openGraph: {
     title: "Rehab & New Build Project Tracking Software | RenovationLedger",
     description:
-      "Budget, transactions, draws, comps, and lender-ready reports for single family and multi family projects.",
+      "Deal CRM, rehab boards, budgets, draws, comps, commercial income analysis, and lender-ready reports for real estate investors.",
     url: SITE_URL,
   },
 };
@@ -36,8 +36,24 @@ const FAQS = [
     a: "Yes. Every project has a one-page lender report with budget vs. actual, the full draw schedule, and the transaction ledger. Download it as a PDF or CSV and send it as-is. No cleanup needed.",
   },
   {
+    q: "What are rehab boards?",
+    a: "Every project gets a board: cards for each piece of work, moved from Scope & Bid through Scheduled, In Progress, Waiting, Punch List and Done. Cards tie to budget lines, so the board shows what's been spent against each one, and a phase bar tracks the job through 12 rehab phases from Planning to Punch Out. Start from a template, and see every active project on one portfolio screen.",
+  },
+  {
+    q: "What does the deal CRM do?",
+    a: "It tracks every lead from first call to closing: contact name and number, property details, asking price and ARV. Drag each deal across Lead, Contacted, Property walked, Contract sent, Contract won and Closed, or mark it Not interested. When a deal closes, push it straight into a rehab project with its budget and board ready to go. The CRM is part of the Pro plan.",
+  },
+  {
+    q: "Can it analyze commercial properties?",
+    a: "Yes. Commercial income analysis covers unit-based properties like self storage, RV and mobile home parks, and apartments. Enter the unit mix, rents, occupancy by year, expenses, loans and investors, and get a pro forma, cash-on-cash return, DSCR, break-even occupancy, an amortization schedule, and each partner's profit and IRR at sale. Every input is optional, so it handles all-cash deals, bank loans, and deals funded 100% by an investor. Commercial analysis is part of the Pro plan.",
+  },
+  {
+    q: "Does it work with AI assistants?",
+    a: "Yes, on the Pro plan. Create an API key in Settings and your AI assistant can read and update CRM leads and rehab boards for you: add a lead from a phone call, move a deal forward, or update a card from the job site. The CRM also works as an MCP connector.",
+  },
+  {
     q: "How much does it cost?",
-    a: "It is free while in early access. Create an account, add your projects, and you are in. Paid plans come later, and early users will be told before anything changes.",
+    a: "Project tracking (budgets, transactions, draws, comps, boards and reports) is free while in early access. The Pro plan adds the deal CRM, commercial income analysis, and API and AI assistant access. Contact us to turn on Pro for your account. Early users will be told before anything about pricing changes.",
   },
   {
     q: "Does it work on my phone?",
@@ -57,8 +73,8 @@ export default async function LandingPage() {
   };
 
   const tickerItems = [
-    "Rehab budgets", "Draw schedules", "Sold comps", "Lender-ready reports",
-    "Transaction tracking", "Single family", "Multi family", "New builds",
+    "Deal CRM", "Rehab boards", "Commercial analysis", "Rehab budgets", "Draw schedules",
+    "Sold comps", "Lender-ready reports", "Transaction tracking", "Single family", "Multi family", "New builds",
   ];
 
   const features = [
@@ -127,11 +143,14 @@ export default async function LandingPage() {
           </div>
           <div className="hero-content">
             <div className="overline" style={{ marginBottom: 16 }}>For real estate investors</div>
+            <a href="#whats-new" className="lp-new-pill">
+              <span className="tag tag-accent">New</span> Deal CRM, rehab boards and commercial analysis
+            </a>
             <h1 className="display">Every dollar of the project. Tracked.</h1>
-            <p className="secondary" style={{ maxWidth: 400, margin: "20px 0 28px" }}>
-              Rehabs and new builds, single family and multi family. Build the budget,
-              log the spend, track the draws, pull the comps. Hand your lender a report
-              that needs no explaining.
+            <p className="secondary" style={{ maxWidth: 420, margin: "20px 0 28px" }}>
+              From the first call to the final payoff. Work your leads, run the numbers,
+              then build the budget, run the board, log the spend and track the draws.
+              Hand your lender a report that needs no explaining.
             </p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
               <Link href="/signup" className="btn btn-primary btn-lg">Start tracking free</Link>
@@ -154,6 +173,150 @@ export default async function LandingPage() {
             ))}
           </div>
         </div>
+
+        {/* What's new */}
+        <section className="section" id="whats-new">
+          <div className="container">
+            <div className="overline">What&apos;s new</div>
+            <h2 className="h1" style={{ margin: "12px 0 12px", maxWidth: 760 }}>
+              Now it runs the whole deal, not just the rehab
+            </h2>
+            <p className="secondary" style={{ maxWidth: 620, marginBottom: 40 }}>
+              Three big additions: a pipeline for your leads, a board for every job, and
+              underwriting for income properties.
+            </p>
+            <div className="lp-new">
+              {/* Boards */}
+              <article className="card lp-new-card">
+                <div className="lp-mock" aria-hidden="true">
+                  <div className="lp-phasebar">
+                    {Array.from({ length: 12 }, (_, i) => (
+                      <i key={i} className={i < 4 ? "done" : i === 4 ? "now" : ""} />
+                    ))}
+                  </div>
+                  <div className="lp-phase-label">Phase 5 of 12 · Rough-In</div>
+                  <div className="lp-board">
+                    {[
+                      { col: "Scheduled", cards: [["Drywall hang", "$6,800"]] },
+                      { col: "In Progress", cards: [["HVAC rough", "$4,200"], ["Plumbing rough", "$3,150"]] },
+                      { col: "Done", cards: [["Roof", "$9,400"]] },
+                    ].map((c) => (
+                      <div key={c.col} className="lp-col">
+                        <b>{c.col}</b>
+                        {c.cards.map(([t, v]) => (
+                          <div key={t} className="lp-kcard"><span>{t}</span><small>{v}</small></div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="lp-new-body">
+                  <div className="lp-new-tags"><span className="tag tag-outline">Included</span></div>
+                  <h3 className="h4" style={{ fontWeight: 600 }}>Rehab boards</h3>
+                  <p className="small secondary">
+                    A board for every project, with cards tied to your budget lines. Move work
+                    from Scope &amp; Bid to Done and watch each phase close out, from Planning
+                    to Punch Out.
+                  </p>
+                  <ul className="lp-list small">
+                    <li>12 rehab phases with a live phase bar</li>
+                    <li>Bids, vendors, due dates, photos and checklists on each card</li>
+                    <li>Templates, plus a portfolio view of every active job</li>
+                  </ul>
+                </div>
+              </article>
+
+              {/* CRM */}
+              <article className="card lp-new-card">
+                <div className="lp-mock" aria-hidden="true">
+                  <div className="lp-pipe">
+                    {[
+                      ["Lead", 14],
+                      ["Contacted", 9],
+                      ["Walked", 5],
+                      ["Contract sent", 3],
+                      ["Won", 2],
+                      ["Closed", 1],
+                    ].map(([n, c], i) => (
+                      <div key={n as string} className={`lp-stage${i === 3 ? " on" : ""}`}>
+                        <span>{n}</span>
+                        <b>{c}</b>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="lp-lead">
+                    <div>
+                      <b>2207 N Elm Ave</b>
+                      <small>Dana R. · (555) 014-2290</small>
+                    </div>
+                    <div className="lp-lead-nums">
+                      <span>Asking <b>$118k</b></span>
+                      <span>ARV <b>$205k</b></span>
+                    </div>
+                  </div>
+                  <div className="lp-push">Closed → Start the rehab</div>
+                </div>
+                <div className="lp-new-body">
+                  <div className="lp-new-tags"><span className="tag tag-dark">Pro</span></div>
+                  <h3 className="h4" style={{ fontWeight: 600 }}>Deal CRM</h3>
+                  <p className="small secondary">
+                    Every lead from first call to closing. Contact, property details, asking
+                    price and ARV in one place, with each deal moved through your pipeline.
+                  </p>
+                  <ul className="lp-list small">
+                    <li>Lead → Contacted → Property walked → Contract sent → Won → Closed</li>
+                    <li>Closed deals become a rehab project with one click</li>
+                    <li>Your AI assistant can add and update leads for you</li>
+                  </ul>
+                </div>
+              </article>
+
+              {/* Commercial */}
+              <article className="card lp-new-card">
+                <div className="lp-mock" aria-hidden="true">
+                  <div className="lp-kpis">
+                    <div><b>9.2%</b><small>Cash-on-cash</small></div>
+                    <div><b>1.38x</b><small>DSCR</small></div>
+                    <div><b>17.4%</b><small>IRR</small></div>
+                  </div>
+                  <div className="lp-bars">
+                    {[
+                      ["As is", 46, 30, 12],
+                      ["Yr 1", 44, 30, 22],
+                      ["Yr 2", 44, 30, 34],
+                      ["Yr 3", 45, 30, 37],
+                      ["Yr 4", 46, 30, 40],
+                    ].map(([l, e, d, c]) => (
+                      <div key={l as string} className="lp-bar">
+                        <div className="lp-stack">
+                          <i className="cf" style={{ height: `${((c as number) / 120) * 100}%` }} />
+                          <i className="ds" style={{ height: `${((d as number) / 120) * 100}%` }} />
+                          <i className="ex" style={{ height: `${((e as number) / 120) * 100}%` }} />
+                        </div>
+                        <small>{l}</small>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="lp-legend"><span><i className="cf" />Cash flow</span><span><i className="ds" />Debt</span><span><i className="ex" />Expenses</span></div>
+                </div>
+                <div className="lp-new-body">
+                  <div className="lp-new-tags"><span className="tag tag-dark">Pro</span></div>
+                  <h3 className="h4" style={{ fontWeight: 600 }}>Commercial income analysis</h3>
+                  <p className="small secondary">
+                    Underwrite self storage, RV and mobile home parks, and apartments. Unit
+                    mix, rents, occupancy by year, expenses, loans and investors, all
+                    optional, all editable.
+                  </p>
+                  <ul className="lp-list small">
+                    <li>Pro forma with NOI, DSCR and break-even occupancy</li>
+                    <li>Cash-on-cash, equity build-up and amortization charts</li>
+                    <li>Each partner&apos;s profit, multiple and IRR at sale</li>
+                  </ul>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
 
         {/* Features */}
         <section className="section" id="features">
@@ -179,27 +342,35 @@ export default async function LandingPage() {
           <div className="container">
             <div className="overline">How it works</div>
             <h2 className="h1" style={{ margin: "12px 0 40px", maxWidth: 720 }}>
-              From purchase to payoff in three steps
+              From first call to payoff
             </h2>
-            <div className="grid-3">
+            <div className="grid-4">
               <div className="card card-dark" style={{ border: "1px solid #333830" }}>
                 <div className="feature-num" style={{ color: "var(--color-accent)" }}>01.</div>
-                <h3 className="h4" style={{ margin: "10px 0 8px", fontWeight: 600 }}>Create the project</h3>
+                <h3 className="h4" style={{ margin: "10px 0 8px", fontWeight: 600 }}>Work the deal</h3>
                 <p className="small muted">
-                  Address, purchase price, ARV, loan. The budget comes pre-loaded with 19
-                  standard categories. Fill in your numbers.
+                  Log the lead, walk the property, run the offer calculator or the
+                  commercial analysis. Won it? Push it into a project in one click.
                 </p>
               </div>
               <div className="card card-dark" style={{ border: "1px solid #333830" }}>
                 <div className="feature-num" style={{ color: "var(--color-accent)" }}>02.</div>
-                <h3 className="h4" style={{ margin: "10px 0 8px", fontWeight: 600 }}>Log as you go</h3>
+                <h3 className="h4" style={{ margin: "10px 0 8px", fontWeight: 600 }}>Set up the project</h3>
                 <p className="small muted">
-                  Every receipt, every invoice, every draw. Fifteen minutes a week keeps
-                  the whole project current.
+                  Address, purchase price, ARV, loan. The budget comes pre-loaded with 19
+                  standard categories and the board with the 12 rehab phases.
                 </p>
               </div>
               <div className="card card-dark" style={{ border: "1px solid #333830" }}>
                 <div className="feature-num" style={{ color: "var(--color-accent)" }}>03.</div>
+                <h3 className="h4" style={{ margin: "10px 0 8px", fontWeight: 600 }}>Run the job</h3>
+                <p className="small muted">
+                  Move cards across the board, log every receipt and draw. Fifteen minutes
+                  a week keeps the whole project current.
+                </p>
+              </div>
+              <div className="card card-dark" style={{ border: "1px solid #333830" }}>
+                <div className="feature-num" style={{ color: "var(--color-accent)" }}>04.</div>
                 <h3 className="h4" style={{ margin: "10px 0 8px", fontWeight: 600 }}>Send the report</h3>
                 <p className="small muted">
                   Budget vs. actual, draws, ledger, all-in vs. ARV on one page. Your
@@ -230,9 +401,10 @@ export default async function LandingPage() {
             <h2 className="h1" style={{ maxWidth: 700 }}>
               Stop tracking six figures in a notebook.
             </h2>
-            <p className="muted" style={{ margin: "16px 0 28px", maxWidth: 480 }}>
-              Free while in early access. Create an account and add your first project
-              in under five minutes.
+            <p className="muted" style={{ margin: "16px 0 28px", maxWidth: 520 }}>
+              Project tracking is free while in early access. Create an account and add
+              your first project in under five minutes. Pro adds the deal CRM, commercial
+              analysis and AI assistant access.
             </p>
             <Link href="/signup" className="btn btn-primary btn-lg">Create your free account</Link>
           </div>

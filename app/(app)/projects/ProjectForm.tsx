@@ -35,6 +35,7 @@ export default function ProjectFormFields({ project }: { project?: Partial<Proje
           <select id="property_type" name="property_type" defaultValue={p?.property_type ?? "single_family"}>
             <option value="single_family">Single family</option>
             <option value="multi_family">Multi family</option>
+            <option value="commercial">Commercial (income property)</option>
           </select>
         </div>
         <div className="field">

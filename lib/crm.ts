@@ -424,7 +424,8 @@ export function convertLeadToProject(
         city: lead.city,
         state: lead.state,
         zip: lead.zip,
-        property_type: lead.property_type === "multi_family" ? "multi_family" : "single_family",
+        property_type:
+      lead.property_type === "multi_family" ? "multi_family" : lead.property_type === "commercial" ? "commercial" : "single_family",
         status: "planning",
         purchase_price: lead.asking_price,
         arv: lead.arv || undefined,

@@ -73,6 +73,27 @@ Everything is readable and writable by an agent, two ways, with the same `rl_liv
 
 Every agent change is written to the lead's activity log under the API key's name.
 
+### Income property analysis (commercial, paid plans)
+
+Mark a project **Commercial (income property)** and its Analysis tab becomes an underwriting model for unit-based properties: self storage, RV / mobile home parks, apartments (5+). Start from a blank template (Self storage, RV / MHP, Apartments, or Blank); every row is a suggestion you can rename, delete or add to.
+
+- **Unit mix:** units, paying today, avg rent paid, street and market rent per type (a restaurant or shop lease can be a 1-unit type).
+- **Income by year:** as-is (trailing-12 actual, or from today's paying units), then occupancy % and street/market rents per hold year, rent growth, other income.
+- **Expenses:** each line fixed $/yr (grows with expense growth) or % of income; a blank basis carries the as-is figure or ratio forward.
+- **Financing (optional):** any number of loans, amortizing or interest-only, with IO months; year-end balances.
+- **Investors (optional):** any number, each with a contribution, share of cash flow and share of profit at sale. Whatever they don't fund, the principal does, so no-investor and 100%-investor-funded deals both work.
+- **Results:** pro forma by year (NOI, debt service, cash flow, DSCR, break-even occupancy, cash-on-cash, value at cap rate, loan balance), sources and uses, and the sale (capital back first, then the profit split) with each party's profit, equity multiple, IRR and simple average return.
+
+The math lives in `lib/income-model.ts` (pure, runs in the browser too) and is tested against a real storage deal in `tests/fixtures/wagoner.ts`. Saving the analysis also sets the project's purchase price and closing costs. Capex can come from the project's rehab budget.
+
+An **At a glance** panel at the top recalculates as you type. It shows:
+
+- the headline numbers: cash-on-cash (Year 1 and the average over the hold), your IRR and equity multiple, the lowest DSCR, break-even occupancy, equity at sale, and occupancy today
+- charts of where the income goes, cash-on-cash by party, occupancy against break-even, equity build-up, and amortization over the full loan term
+- in the Sale section, a chart of what each party gets back
+
+Every chart has hover tooltips and a table view.
+
 ## Going live
 
 1. Push this folder to GitHub

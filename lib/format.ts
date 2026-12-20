@@ -34,6 +34,7 @@ export const STATUS_LABELS: Record<string, string> = {
 export const TYPE_LABELS: Record<string, string> = {
   single_family: "Single Family",
   multi_family: "Multi Family",
+  commercial: "Commercial",
 };
 
 export const STRATEGY_LABELS: Record<string, string> = {
