@@ -3,6 +3,8 @@ import { requireUser, getOwnedProject } from "@/lib/auth";
 import { Project, getProjectFinancials } from "@/lib/db";
 import { updateProject, deleteProject } from "@/lib/actions";
 import { getDealAnalysis } from "@/lib/analysis";
+import { getIncomeResult } from "@/lib/income";
+import Link from "next/link";
 import { money, pct, dateFmt, LOAN_TYPE_LABELS } from "@/lib/format";
 import ProjectFormFields from "../ProjectForm";
 import PosthogCapture from "@/app/PosthogCapture";
@@ -25,7 +27,10 @@ export default async function ProjectOverviewPage({
 
   const overBudget = f.budgetTotal > 0 && f.spentTotal > f.budgetTotal;
   const arvWarning = f.allInPctOfArv !== null && f.allInPctOfArv > 75;
-  const dscrWarning = a.exitStrategy === "brrrr" && a.dscr !== null && a.dscr < 1.2;
+  const isCommercial = project.property_type === "commercial";
+  const income = isCommercial ? getIncomeResult(project.id) : null;
+  const iy1 = income?.result.years[0];
+  const dscrWarning = !isCommercial && a.exitStrategy === "brrrr" && a.dscr !== null && a.dscr < 1.2;
 
   return (
     <>
@@ -64,7 +69,35 @@ export default async function ProjectOverviewPage({
       </div>
 
       <div className="grid-3" style={{ marginBottom: 16 }}>
-        {a.exitStrategy === "flip" ? (
+        {isCommercial ? (
+          income && iy1 ? (
+            <>
+              <div className="card">
+                <div className="stat-number" style={{ fontSize: 28, color: iy1.noi < 0 ? "var(--color-danger)" : undefined }}>{money(iy1.noi)}</div>
+                <div className="stat-label">Year 1 NOI · as-is {money(income.result.as_is.noi)}</div>
+              </div>
+              <div className="card">
+                <div className="stat-number" style={{ fontSize: 28, color: iy1.dscr !== null && iy1.dscr < 1.25 ? "var(--color-danger)" : undefined }}>
+                  {iy1.dscr !== null ? `${iy1.dscr.toFixed(2)}x` : "—"}
+                </div>
+                <div className="stat-label">Year 1 DSCR</div>
+              </div>
+              <div className="card">
+                <div className="stat-number" style={{ fontSize: 28 }}>{income.result.sale ? money(income.result.sale.profit) : "—"}</div>
+                <div className="stat-label">
+                  {income.result.sale ? `Profit at Year ${income.result.sale.year} sale` : "Add a cap rate on the Analysis tab"}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="card" style={{ gridColumn: "1 / -1" }}>
+              <p className="small">
+                <b>Income property.</b> Underwrite the unit mix, NOI, debt and returns on the{" "}
+                <Link href={`/projects/${project.id}/analysis`} style={{ textDecoration: "underline" }}>Analysis tab</Link>.
+              </p>
+            </div>
+          )
+        ) : a.exitStrategy === "flip" ? (
           <>
             <div className="card">
               <div className="stat-number" style={{ fontSize: 28, color: a.netProfit < 0 ? "var(--color-danger)" : undefined }}>

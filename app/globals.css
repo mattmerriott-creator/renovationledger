@@ -516,3 +516,39 @@ table.data tfoot td { font-weight: 700; border-top: 2px solid var(--color-dark);
 .crm-activity li.note { background: var(--color-cream-alt); border-radius: var(--radius-md); padding: 8px 10px; border: none; }
 .crm-activity .who { font-size: 12px; color: var(--color-text-muted); margin-bottom: 2px; }
 .crm-handoff { display: flex; flex-direction: column; gap: 10px; background: #f4f8e2; border: 1.5px solid #8fa82a; border-radius: var(--radius-md); padding: 12px; }
+
+/* ---------- Income property analysis ---------- */
+.ia { display: flex; flex-direction: column; gap: 16px; padding-bottom: 72px; }
+.ia-summary { gap: 8px; }
+.ia-summary .card { padding: 16px; }
+.ia-big { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.ia-warn { background: #fde7c8; color: #7a4200; border-radius: var(--radius-md); padding: 10px 14px; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+.ia-sec { display: flex; flex-direction: column; gap: 12px; }
+.ia-h { font-size: 18px; font-weight: 700; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ia-h4 { font-size: 14px; font-weight: 700; margin-top: 8px; }
+.ia-hint { font-size: 12px; font-weight: 400; color: var(--color-text-muted); }
+.ia-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 16px; }
+.ia-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ia-label { font-size: 13px; font-weight: 600; }
+.ia-num { text-align: right; font-variant-numeric: tabular-nums; }
+.ia-table td { padding: 6px 8px; }
+.ia-table th { padding: 8px; }
+.ia-table input, .ia-table select { padding: 6px 8px; font-size: 14px; }
+.ia-table .ia-text { min-width: 140px; }
+.ia-del { border: none; background: none; font-size: 20px; line-height: 1; color: var(--color-text-muted); cursor: pointer; padding: 4px 8px; border-radius: var(--radius-sm); }
+.ia-del:hover { color: var(--color-danger); background: #fdf1ee; }
+.ia-su { max-width: 640px; }
+.ia-party { border: 1.5px solid var(--color-border); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.ia-party-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--color-text-secondary); flex-wrap: wrap; }
+.ia-link { border: none; background: none; padding: 0; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; color: var(--color-text-primary); }
+.ia-pf td, .ia-pf th { white-space: nowrap; }
+.ia-pf td:first-child { position: sticky; left: 0; background: var(--color-white); }
+.ia-strong td { font-weight: 700; }
+.ia-muted td { color: var(--color-text-secondary); font-size: 13px; }
+.ia-savebar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; z-index: 90; display: flex; align-items: center; gap: 14px; background: var(--color-white); border: 1px solid var(--color-border); border-radius: var(--radius-full); padding: 8px 8px 8px 18px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); font-size: 14px; color: var(--color-text-muted); }
+.ia-savebar.dirty { border-color: #8fa82a; color: var(--color-text-primary); font-weight: 600; }
+.ia-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.ia-template { text-align: left; border: 1.5px solid var(--color-border); background: var(--color-white); border-radius: var(--radius-md); padding: 14px; display: flex; flex-direction: column; gap: 6px; font: inherit; cursor: pointer; }
+.ia-template:hover { border-color: #8fa82a; background: #f4f8e2; }
+.ia-template span { font-size: 13px; color: var(--color-text-secondary); }
+@media (max-width: 760px) { .ia-summary { grid-template-columns: 1fr 1fr; } .ia-big { font-size: 20px; } }

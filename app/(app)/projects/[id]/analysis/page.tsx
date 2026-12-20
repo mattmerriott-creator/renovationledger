@@ -3,6 +3,7 @@ import { Project, getProjectFinancials } from "@/lib/db";
 import { requireUser, getOwnedProject } from "@/lib/auth";
 import { getDealAnalysis } from "@/lib/analysis";
 import { money, pct, EXIT_STRATEGY_LABELS, LOAN_TYPE_LABELS } from "@/lib/format";
+import IncomeAnalysisSection from "./IncomeAnalysisSection";
 
 export const metadata: Metadata = { title: "Analysis", robots: { index: false } };
 
@@ -10,6 +11,19 @@ export default async function AnalysisPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const user = await requireUser();
   const project = getOwnedProject(Number(id), user.id) as Project;
+  if (project.property_type === "commercial") {
+    return (
+      <>
+        <div className="page-head">
+          <div>
+            <h2 className="h3">Income property analysis</h2>
+            <p className="small secondary">Unit mix, occupancy, NOI, debt, value at sale and returns for everyone in the deal.</p>
+          </div>
+        </div>
+        <IncomeAnalysisSection user={user} projectId={project.id} />
+      </>
+    );
+  }
   const a = getDealAnalysis(project.id);
   const f = getProjectFinancials(project.id);
 

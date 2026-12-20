@@ -256,6 +256,20 @@ function migrate(db: Database.Database) {
 
   migrateBoard(db);
   migrateCrm(db);
+  migrateIncome(db);
+}
+
+// Income property analysis (commercial, unit-based). One analysis per
+// project, stored as a JSON document validated by lib/income-model.ts.
+function migrateIncome(db: Database.Database) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS income_analyses (
+      project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+      data TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+  `);
 }
 
 // Deal CRM (paid feature): one row per seller lead, moved through the
@@ -471,7 +485,7 @@ export type Project = {
   city: string;
   state: string;
   zip: string;
-  property_type: "single_family" | "multi_family";
+  property_type: "single_family" | "multi_family" | "commercial";
   strategy: "rehab" | "new_build";
   status: "planning" | "active" | "complete" | "sold";
   purchase_price: number;
