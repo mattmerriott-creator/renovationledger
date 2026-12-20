@@ -20,6 +20,7 @@ import {
   type YearResult,
 } from "@/lib/income-model";
 import { money } from "@/lib/format";
+import IncomeDashboard, { PartyReturnsChart } from "./IncomeDashboard";
 import { resetIncomeAnalysisAction, saveIncomeAnalysisAction, startIncomeAnalysisAction } from "@/lib/income-actions";
 
 const pctFmt = (n: number | null | undefined, d = 1) => (n === null || n === undefined || !isFinite(n) ? "—" : `${n.toFixed(d)}%`);
@@ -219,6 +220,8 @@ export default function IncomeAnalysisClient({
           ))}
         </div>
       )}
+
+      <IncomeDashboard a={a} r={r} />
 
       {/* Deal */}
       <section className="card ia-sec">
@@ -705,6 +708,7 @@ export default function IncomeAnalysisClient({
             <p className="ia-hint" style={{ marginTop: 8 }}>
               IRR weighs when the money comes back; &ldquo;Avg / yr&rdquo; is total profit ÷ money in ÷ years, the simple figure most spreadsheets show.
             </p>
+            <PartyReturnsChart r={r} />
           </>
         )}
       </section>

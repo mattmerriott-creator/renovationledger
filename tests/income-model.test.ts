@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { runModel, normalizeAnalysis, newAnalysis, loanSchedule, irr, TEMPLATES } from "@/lib/income-model";
+import { runModel, normalizeAnalysis, newAnalysis, loanSchedule, irr, amortization, blankLoan, TEMPLATES } from "@/lib/income-model";
 import { wagoner } from "./fixtures/wagoner";
 
 const ctx = { budgetTotal: 0 };
@@ -207,5 +207,50 @@ describe("blank templates", () => {
   it("irr basics", () => {
     close(irr([-100, 110])!, 0.1, 6);
     expect(irr([0, 10])).toBeNull();
+  });
+});
+
+describe("dashboard figures", () => {
+  it("amortization runs the full term; principal + interest = payments; balance hits zero", () => {
+    const a = wagoner();
+    const rows = amortization(a.loans, a.hold_years);
+    expect(rows.length).toBe(25);
+    for (const row of rows) expect(row.principal + row.interest).toBeCloseTo(row.payment, 6);
+    expect(rows.reduce((s, x) => s + x.principal, 0)).toBeCloseTo(440000, 2);
+    expect(rows[24].balance).toBeCloseTo(0, 2);
+    // Matches the hold-period schedule the pro forma uses
+    const r = runModel(a, ctx);
+    expect(rows[3].balance).toBeCloseTo(r.years[3].loan_balance, 6);
+    expect(rows[0].payment).toBeCloseTo(r.years[0].debt_service, 6);
+  });
+
+  it("interest-only loans have no principal and last the hold; no loans means no rows", () => {
+    const a = wagoner({ loans: [{ ...blankLoan("IO"), amount: 100000, rate_pct: 10, amort_years: 0, io_months: 0 }] });
+    const rows = amortization(a.loans, a.hold_years);
+    expect(rows.length).toBe(4);
+    expect(rows[0]).toMatchObject({ principal: 0, balance: 100000 });
+    expect(rows[0].interest).toBeCloseTo(10000, 6);
+    expect(amortization([], 5)).toEqual([]);
+  });
+
+  it("cash-on-cash per party and averages", () => {
+    // Wagoner as-is has you putting in $0, so no cash-on-cash for you
+    const zero = runModel(wagoner(), ctx).parties.find((p) => p.role === "principal")!;
+    expect(zero.contribution).toBe(0);
+    expect(zero.cash_on_cash_pct.every((v) => v === null)).toBe(true);
+    expect(zero.avg_cash_on_cash_pct).toBeNull();
+    // Split the equity: investor 55k, you 55k
+    const base = wagoner();
+    const r = runModel(wagoner({ investors: [{ ...base.investors[0], contribution: 55000 }] }), ctx);
+    const inv = r.parties.find((p) => p.role === "investor")!;
+    const you = r.parties.find((p) => p.role === "principal")!;
+    r.years.forEach((y, i) => {
+      expect(inv.cash_on_cash_pct[i]).toBeCloseTo((y.investor_distributions[0] / inv.contribution) * 100, 6);
+      expect(you.cash_on_cash_pct[i]).toBeCloseTo((y.principal_cash_flow / you.contribution) * 100, 6);
+    });
+    const avg = r.years.reduce((s, y) => s + y.cash_flow, 0) / r.years.length / r.sources_uses.total_equity * 100;
+    expect(r.metrics.avg_cash_on_cash_pct).toBeCloseTo(avg, 6);
+    const last = r.years[r.years.length - 1];
+    expect(r.metrics.equity_at_sale).toBeCloseTo((last.value as number) - last.loan_balance, 6);
   });
 });

@@ -552,3 +552,57 @@ table.data tfoot td { font-weight: 700; border-top: 2px solid var(--color-dark);
 .ia-template:hover { border-color: #8fa82a; background: #f4f8e2; }
 .ia-template span { font-size: 13px; color: var(--color-text-secondary); }
 @media (max-width: 760px) { .ia-summary { grid-template-columns: 1fr 1fr; } .ia-big { font-size: 20px; } }
+
+/* ---------- Income analysis: charts ---------- */
+.ia-viz {
+  --series-1: #257de0; /* blue */
+  --series-2: #f47230; /* orange */
+  --series-3: #00b894; /* aqua */
+  --series-4: #f2a600; /* yellow */
+  --series-5: #ee7fac; /* magenta */
+  --series-6: #008a17; /* green */
+}
+.ia-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--color-border); border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden; }
+.ia-stat { background: var(--color-white); padding: 12px 14px; min-width: 0; }
+.ia-stat-v { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.ia-stat-l { font-size: 12px; color: var(--color-text-secondary); line-height: 1.35; }
+.ia-stat.bad .ia-stat-v { color: var(--color-danger); }
+.ia-stat.warn .ia-stat-v { color: #9a5b00; }
+.ia-stat.bad .ia-stat-v::before { content: "\25BC\00a0"; font-size: 13px; }
+.ia-stat.warn .ia-stat-v::before { content: "\26A0\00a0"; font-size: 15px; }
+.ia-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 4px; }
+.ia-chart { margin: 0; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 14px 14px 8px; min-width: 0; background: var(--color-white); }
+.ia-chart.wide { grid-column: 1 / -1; }
+.ia-viz > .ia-chart.wide { margin-top: 16px; }
+.ia-chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+.ia-chart-title { font-size: 15px; font-weight: 700; }
+.ia-chart-table { max-height: 360px; overflow: auto; }
+.ia-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.ia-legend span, .ia-tip-row span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+.ia-legend i, .ia-tip i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
+.ia-plot { position: relative; width: 100%; min-height: 40px; }
+.ia-plot svg { display: block; overflow: visible; touch-action: pan-y; }
+.ia-plot svg:focus { outline: none; }
+.ia-plot svg:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; border-radius: 4px; }
+.ia-grid { stroke: #ece9e1; stroke-width: 1; }
+.ia-axis { stroke: #b9b5aa; stroke-width: 1; }
+.ia-tick { font-size: 11px; fill: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.ia-tick.on { fill: var(--color-text-primary); font-weight: 600; }
+.ia-rowlabel { font-size: 12px; fill: var(--color-text-primary); }
+.ia-endlabel { font-size: 11px; fill: var(--color-text-secondary); font-weight: 600; }
+.ia-ref { stroke: var(--color-text-secondary); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.ia-ref-label { font-size: 11px; fill: var(--color-text-secondary); paint-order: stroke; stroke: var(--color-white); stroke-width: 3px; }
+.ia-marker { stroke: var(--color-text-primary); stroke-width: 2; }
+.ia-crosshair { stroke: #b9b5aa; stroke-width: 1; }
+.ia-hoverband { fill: #f4f0e6; opacity: 0.6; }
+.ia-dot { stroke: var(--color-white); stroke-width: 2; }
+.ia-tip { position: absolute; z-index: 5; width: 200px; pointer-events: none; background: var(--color-white); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: 0 6px 18px rgba(0,0,0,0.12); padding: 8px 10px; font-size: 12px; display: flex; flex-direction: column; gap: 2px; }
+.ia-tip-row { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+.ia-tip-extra { color: var(--color-text-secondary); border-top: 1px solid #ece9e1; padding-top: 2px; }
+.ia-tip-extra + .ia-tip-extra { border-top: none; padding-top: 0; }
+.ia-empty { font-size: 14px; color: var(--color-text-secondary); padding: 24px 0; text-align: center; }
+@media (max-width: 760px) {
+  .ia-stats { grid-template-columns: 1fr 1fr; }
+  .ia-stat-v { font-size: 18px; }
+  .ia-charts { grid-template-columns: 1fr; }
+}

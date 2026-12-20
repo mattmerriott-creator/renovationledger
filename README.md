@@ -86,6 +86,14 @@ Mark a project **Commercial (income property)** and its Analysis tab becomes an 
 
 The math lives in `lib/income-model.ts` (pure, runs in the browser too) and is tested against a real storage deal in `tests/fixtures/wagoner.ts`. Saving the analysis also sets the project's purchase price and closing costs. Capex can come from the project's rehab budget.
 
+An **At a glance** panel at the top recalculates as you type. It shows:
+
+- the headline numbers: cash-on-cash (Year 1 and the average over the hold), your IRR and equity multiple, the lowest DSCR, break-even occupancy, equity at sale, and occupancy today
+- charts of where the income goes, cash-on-cash by party, occupancy against break-even, equity build-up, and amortization over the full loan term
+- in the Sale section, a chart of what each party gets back
+
+Every chart has hover tooltips and a table view.
+
 ## Going live
 
 1. Push this folder to GitHub

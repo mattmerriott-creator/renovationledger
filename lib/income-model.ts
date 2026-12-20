@@ -313,6 +313,8 @@ export type LoanSchedule = {
   monthly_payment: number; // after any interest-only period
   io_payment: number; // during the interest-only period
   annual_debt_service: number[]; // index 0 = Year 1
+  annual_interest: number[];
+  annual_principal: number[];
   balance_end: number[]; // balance at the end of each year
 };
 
@@ -326,13 +328,18 @@ export function loanSchedule(loan: Loan, years: number): LoanSchedule {
   const ioPay = loan.amount * r;
   let bal = loan.amount;
   const ds: number[] = [];
+  const ints: number[] = [];
+  const prin: number[] = [];
   const be: number[] = [];
   for (let y = 0; y < years; y++) {
     let paid = 0;
+    let intPaid = 0;
+    const start = bal;
     for (let m = 0; m < 12; m++) {
       const month = y * 12 + m;
       if (bal <= 0.005) break;
       const interest = bal * r;
+      intPaid += interest;
       if (month < loan.io_months || n <= 0) {
         paid += interest;
       } else {
@@ -342,9 +349,44 @@ export function loanSchedule(loan: Loan, years: number): LoanSchedule {
       }
     }
     ds.push(paid);
+    ints.push(intPaid);
+    prin.push(Math.max(0, start - Math.max(0, bal)));
     be.push(Math.max(0, bal));
   }
-  return { id: loan.id, name: loan.name, amount: loan.amount, monthly_payment: n <= 0 ? ioPay : level, io_payment: ioPay, annual_debt_service: ds, balance_end: be };
+  return {
+    id: loan.id,
+    name: loan.name,
+    amount: loan.amount,
+    monthly_payment: n <= 0 ? ioPay : level,
+    io_payment: ioPay,
+    annual_debt_service: ds,
+    annual_interest: ints,
+    annual_principal: prin,
+    balance_end: be,
+  };
+}
+
+// Years until a loan is paid off (interest-only loans run for the hold).
+export function loanTermYears(loan: Loan, holdYears: number): number {
+  if (loan.amort_years <= 0) return holdYears;
+  return Math.min(40, Math.max(holdYears, Math.ceil(loan.io_months / 12 + loan.amort_years)));
+}
+
+export type AmortizationRow = { year: number; payment: number; interest: number; principal: number; balance: number };
+
+// All loans combined, year by year until the last one is paid off (max 40 years).
+export function amortization(loans: Loan[], holdYears: number): AmortizationRow[] {
+  const active = loans.filter((l) => l.amount > 0);
+  if (!active.length) return [];
+  const term = Math.max(...active.map((l) => loanTermYears(l, holdYears)));
+  const scheds = active.map((l) => loanSchedule(l, term));
+  return Array.from({ length: term }, (_, y) => ({
+    year: y + 1,
+    payment: sum(scheds.map((s) => s.annual_debt_service[y])),
+    interest: sum(scheds.map((s) => s.annual_interest[y])),
+    principal: sum(scheds.map((s) => s.annual_principal[y])),
+    balance: sum(scheds.map((s) => s.balance_end[y])),
+  }));
 }
 
 // ---------- Returns ----------
@@ -411,6 +453,8 @@ export type PartyReturn = {
   equity_multiple: number | null;
   annualized_pct: number | null; // simple: profit ÷ contribution ÷ years
   irr_pct: number | null;
+  cash_on_cash_pct: (number | null)[]; // each year's cash flow ÷ contribution
+  avg_cash_on_cash_pct: number | null;
 };
 
 export type ModelResult = {
@@ -445,6 +489,8 @@ export type ModelResult = {
     as_is_cap_pct: number | null;
     min_dscr: number | null;
     year1_cash_on_cash_pct: number | null;
+    avg_cash_on_cash_pct: number | null; // average over the hold, whole deal
+    equity_at_sale: number | null; // value − loan balance in the last year
     total_units: number;
     occupied_units: number;
     physical_occupancy_pct: number | null;
@@ -650,6 +696,8 @@ export function runModel(input: IncomeAnalysis, ctx: ModelContext): ModelResult 
         equity_multiple: contribution > 0 ? received / contribution : null,
         annualized_pct: contribution > 0 ? (gain / contribution / N) * 100 : null,
         irr_pct: r === null ? null : r * 100,
+        cash_on_cash_pct: dists.map((d) => (contribution > 0 ? (d / contribution) * 100 : null)),
+        avg_cash_on_cash_pct: contribution > 0 && dists.length ? (sum(dists) / dists.length / contribution) * 100 : null,
       };
     };
     a.investors.forEach((inv, k) => {
@@ -694,6 +742,8 @@ export function runModel(input: IncomeAnalysis, ctx: ModelContext): ModelResult 
       as_is_cap_pct: a.purchase_price > 0 ? (asIs.noi / a.purchase_price) * 100 : null,
       min_dscr: dscrs.length ? Math.min(...dscrs) : null,
       year1_cash_on_cash_pct: years[0]?.cash_on_cash_pct ?? null,
+      avg_cash_on_cash_pct: totalEquity > 0 && years.length ? (sum(years.map((y) => y.cash_flow)) / years.length / totalEquity) * 100 : null,
+      equity_at_sale: last && last.value !== null ? last.value - last.loan_balance : null,
       total_units: totalUnits,
       occupied_units: occupiedUnits,
       physical_occupancy_pct: totalUnits > 0 ? (occupiedUnits / totalUnits) * 100 : null,
