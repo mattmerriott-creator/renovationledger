@@ -12,6 +12,7 @@ export default async function SiteHeader() {
           <img src="/logo.png" alt="" width={132} height={32} style={{ display: "block" }} />
         </Link>
         <nav className="nav-links" aria-label="Main navigation">
+          <Link href="/#whats-new" className="hide-mobile">What&apos;s new</Link>
           <Link href="/#features" className="hide-mobile">Features</Link>
           <Link href="/offer-calculator" className="hide-mobile">Offer calculator</Link>
           <Link href="/#how-it-works" className="hide-mobile">How it works</Link>
